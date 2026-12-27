@@ -1,9 +1,11 @@
 # blood-skill — teach your AI agent Blood
 
-[![skills](https://skills.sh/badge.svg)](https://skills.sh) ·
-[npx skills add k1lgor/blood-skill](#install)
+**Stop your coding agent from hallucinating Blood.** One line installs
+the skill into Claude Code, Codex, OpenCode, and 70+ other agents:
 
-**Stop your coding agent from hallucinating Blood.**
+```sh
+npx skills add k1lgor/blood-skill
+```
 
 Blood is a new systems programming language (ownership, linear types,
 views, effect tracking, first-class failures) — and agents that
@@ -33,15 +35,9 @@ win over this snapshot.
 
 ## Install
 
-One line, no clone — the agent-skills CLI handles the rest:
-
-```sh
-npx skills add k1lgor/blood-skill
-```
-
-Prefer explicit flags? Project scope by default; `-g` for user
-(global) scope; `-a <agent>` picks specific agents; `--skill
-blood-skill` skips the prompt:
+One line, no clone (shown above). Useful variants — project scope by
+default; `-g` for user (global) scope; `-a <agent>` picks specific
+agents; `--skill blood-skill` skips the prompt:
 
 ```sh
 npx skills add k1lgor/blood-skill --skill blood-skill -a claude-code -a codex -y
