@@ -1,0 +1,24 @@
+namespace examples
+
+pub fn greet(name: str) -> str {
+    "hello, $name\n"
+}
+
+pub fn main() -> u8 fails { std.sys.IoError } {
+    provide { std.sys.Host } {
+    let args = std.os.args()
+    let name = if args.len() > 0 { args[0] } else { "blood" }
+    std.sys.Stdio.write_out(greet(name))?
+    let counts = word_count("blood is blood")
+    let n = counts.get_cloned("blood") ?? 0
+    std.sys.Stdio.write_out("blood appears $n times\n")?
+    let s = Shape.Line { a: Point { x: 0, y: 0 }, b: Point { x: 3, y: 4 } }
+    std.sys.Stdio.write_out("area ${area(s)}\n")?
+    std.sys.Stdio.write_out("${msg_wire(Msg { role: "user", content: "hi" })}\n")?
+    0
+    }
+}
+
+test "greets" {
+    assert greet("blood") == "hello, blood\n"
+}

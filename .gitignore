@@ -1,0 +1,7 @@
+# consumers' lock files (never commit)
+skills-lock.json
+.agents/
+.claude/
+.opencode/
+.gemini/
+.tmp*
