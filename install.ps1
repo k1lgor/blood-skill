@@ -58,6 +58,8 @@ if ($PSBoundParameters.ContainsKey('Agent')) {
 }
 
 function Get-SkillManifest($path) {
+    # Expand Windows short names before slicing relative paths from FullName.
+    $path = (Get-Item -LiteralPath $path -Force).FullName
     foreach ($item in (Get-ChildItem -LiteralPath $path -Recurse -Force)) {
         if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Link in $path" }
         $hash = if (!$item.PSIsContainer) { (Get-FileHash -LiteralPath $item.FullName).Hash }
