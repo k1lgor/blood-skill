@@ -55,38 +55,70 @@ agent table.
 <details open>
 <summary><b>Alternative methods</b></summary>
 
-**Bundled installers** (no Node.js required), from a checkout — all
-agents at once, or a subset via `--agent` / `-a`:
+**Bundled installers** support 20 agents without Node.js. Run from
+the repository root with `agents.csv` alongside the scripts. With no
+arguments they install globally for every listed agent. Start with a
+preview to see the destinations.
 
 ```sh
-sh blood-skill/install.sh                                  # global, all agents
-sh blood-skill/install.sh --project                        # current project, all agents
-sh blood-skill/install.sh --project /path/to/repo --agent pi,agy
-sh blood-skill/install.sh --both -a gemini                 # global + project, Gemini only
-powershell -ExecutionPolicy Bypass -File blood-skill\install.ps1                  # global, all
-powershell -ExecutionPolicy Bypass -File blood-skill\install.ps1 -Project .       # project, all
-powershell -ExecutionPolicy Bypass -File blood-skill\install.ps1 -Both -Agent claude,opencode
+sh install.sh --list-agents
+sh install.sh --detect --dry-run
+sh install.sh --detect
+sh install.sh --project -a cursor,github-copilot
+sh install.sh --both --project "/path/to/my repo" --agent claude -a codex
+sh install.sh --agent universal
+sh install.sh --agent universal --uninstall --dry-run
 ```
 
-Agents supported: `claude`, `codex`, `opencode`, `gemini`, `pi`, `agy`.
+```powershell
+.\install.ps1 -ListAgents
+.\install.ps1 -Detect -DryRun
+.\install.ps1 -Detect
+.\install.ps1 -Project . -Agent cursor,github-copilot
+.\install.ps1 -Both -Project "C:\my repo" -Agent claude,codex
+.\install.ps1 -Agent universal
+.\install.ps1 -Agent universal -Uninstall -DryRun
+```
 
-**Manual copy** — copy `skills/blood-skill/` to any of these:
+- Scope defaults to `--global` / `-Global`. Use `--project [DIR]` or
+  `-Project DIR` for one existing project. `--both` / `-Both` includes
+  the current project unless you supply a project directory.
+- `--detect` / `-Detect` selects agents by commands on PATH or existing
+  user configuration directories in [agents.csv](agents.csv). It can
+  miss GUI-only installs or match old settings. It stops on zero matches.
+  Use explicit names instead of combining detection with agent flags.
+- `--dry-run` / `-DryRun` previews changes. Identical copies are skipped.
+  Inspect and back up differing files before using `--force` / `-Force`
+  to replace the entire copy. Each new copy is verified before swapping.
+  An error can leave earlier destinations updated. Manage symlinked
+  installs through their original installer.
+- `--uninstall` / `-Uninstall` removes the selected copies. With no
+  selectors it targets every global destination. Removing a shared copy
+  affects **all agents** using it. Modified copies require force and
+  must still identify themselves as `blood-skill` in `SKILL.md`.
+- Restart your agent to pick up changes.
 
-| Harness | User scope | Project scope |
+**Agent names and manual installation**
+
+Each directory below contains one `blood-skill/` folder. For a manual
+install, copy `skills/blood-skill/` into the appropriate directory.
+
+| Installer names | User directory | Project directory |
 |---|---|---|
-| Claude Code | `~/.claude/skills/blood-skill/` | `.claude/skills/blood-skill/` |
-| Codex CLI | `~/.claude/skills/blood-skill/` and `~/.agents/skills/blood-skill/` | `.agents/skills/blood-skill/` (repo root or any parent) |
-| OpenCode | `$XDG_CONFIG_HOME/opencode/skills/blood-skill/` (default `~/.config/opencode/skills/blood-skill/`); also reads `~/.claude/skills` and `~/.agents/skills` via its compatibility plugin | `.opencode/skills/blood-skill/` |
-| Gemini CLI | `~/.gemini/skills/blood-skill/` | `.gemini/skills/blood-skill/` |
-| Pi | `~/.agents/skills/blood-skill/` | `.agents/skills/blood-skill/` |
-| agy | reads `~/.claude/skills/`, `~/.agents/skills/`, `~/.gemini/skills/` | reads `.claude/skills/`, `.agents/skills/`, `.gemini/skills/` |
-| Muse | `~/workspace/custom-skills/blood-skill/` | — |
+| `universal`, `codex`, `pi`, `cursor`, `copilot`, `windsurf`, `cline`, `kilo`, `amp`, `zed`, `kiro`, `droid`, `goose`, `roo`, `grok` | `~/.agents/skills` | `.agents/skills` |
+| `claude` | `~/.claude/skills` | `.claude/skills` |
+| `opencode` | `$XDG_CONFIG_HOME/opencode/skills` (defaults to `~/.config/opencode/skills`) | `.opencode/skills` |
+| `gemini` | `~/.gemini/skills` | `.gemini/skills` |
+| `agy` (Antigravity) | `~/.gemini/config/skills` | `.agents/skills` |
+| `continue` | `~/.continue/skills` | `.continue/skills` |
+| `trae` | `~/.trae/skills` | `.trae/skills` |
+| Muse (manual only) | `~/workspace/custom-skills` | — |
 
-Notes (verified against each harness's current sources/docs):
+The installers write each shared destination once. Existing copies in
+older discovery paths are left alone. Check the [Skills registry](https://github.com/vercel-labs/skills/blob/main/src/agents/definitions.ts)
+and [Antigravity docs](https://antigravity.google/docs/skills/) if a
+harness changes its discovery rules.
 
-- The bundled installers deduplicate directories: selecting `claude` +
-  `codex` + `pi` writes `~/.claude/skills` once and `~/.agents/skills`
-  once, since several harnesses share the `.agents` layout.
 - Codex scans `.agents/skills` from CWD up to the repo root, plus
   `~/.agents/skills` (USER) and `~/.claude/skills`; since 0.176.0 the
   initial skill list omits descriptions — invoke explicitly with

@@ -1,118 +1,138 @@
 #!/bin/sh
-# Install the blood skill for coding agents: Claude Code, Codex CLI, OpenCode,
-# Gemini CLI, Pi, and agy. Installs as 'blood-skill' so it does not shadow the
-# 'blood' binary in skill listings.
-# Usage: install.sh [--global] [--project [DIR]] [--both] [--agent NAME[,...]]
-#   --global           user scope (home skill directories)
-#   --project [DIR]    project scope (DIR defaults to the current directory)
-#   --both             global + project in one run
-#   --agent/-a NAMES   install only for the named agents (comma-separated or
-#                      repeated); default: all agents. With no scope flag,
-#                      --global is the default.
-# Agents: claude, codex, opencode, gemini, pi, agy
-set -eu
+set -efu
+root=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
+src=$root/skills/blood-skill
+config=${XDG_CONFIG_HOME:-$HOME/.config}
+global=false project=false detect=false dry=false force=false remove=false
+dir=. names= seen=
 
-here="$(cd "$(dirname "$0")" && pwd)"
-skill_src="$here/skills/blood-skill"
-name="blood-skill"
-
-all_agents="claude codex opencode gemini pi agy"
-global=0
-project=""
-dir=""
-agents=""
-
-usage() { sed -n '2,12p' "$0"; }
-
-merge_agents() {
-    for one in $(echo "$1" | tr ',' ' '); do
-        case "$all_agents" in
-            *"$one"*) ;;
-            *) echo "unknown agent: $one (valid: $(echo $all_agents | tr ' ' ', '))" >&2; exit 2 ;;
-        esac
-        case " $agents " in *" $one "*) ;; *) agents="$agents $one" ;; esac
-    done
+fail() { printf '%s\n' "$*" >&2; exit 2; }
+usage() {
+    echo 'install.sh [--global] [--project [DIR]] [--both] [--detect | -a NAME,...]
+           [--dry-run] [--uninstall] [--force] [--list-agents]
+Default: all agents, global scope. -a/--agent can be repeated.'
+}
+select_agents() {
+    case "$1" in ''|,*|*,|*,,*) fail 'empty agent name' ;; esac
+    names="$names${names:+,}$1"
 }
 
-while [ $# -gt 0 ]; do
+while [ "$#" -gt 0 ]; do
     case "$1" in
-        --global) global=1; shift ;;
-        --both) global=1; project="1"; shift ;;
-        --project) project="1"; shift; if [ $# -gt 0 ]; then dir="$1"; shift; fi ;;
-        --project=*) project="1"; dir="${1#--project=}"; shift ;;
-        -a|--agent) shift; if [ $# -eq 0 ]; then echo "--agent needs a value" >&2; exit 2; fi; merge_agents "$1"; shift ;;
-        --agent=*) merge_agents "${1#--agent=}"; shift ;;
-        -h|--help) usage; exit 0 ;;
-        *) echo "unknown option: $1 (see --help)" >&2; exit 2 ;;
+        --global) global=true ;;
+        --both) global=true project=true ;;
+        --project) project=true
+            case "${2-}" in ''|-*) ;; *) dir=$2; shift ;; esac ;;
+        --project=*) project=true dir=${1#*=} ;;
+        -a|--agent) shift; select_agents "${1-}" ;;
+        --agent=*) select_agents "${1#*=}" ;;
+        --detect) detect=true ;;
+        --dry-run) dry=true ;;
+        --uninstall) remove=true ;;
+        --force) force=true ;;
+        --list-agents) cut -d, -f1,2 "$root/agents.csv"; exit ;;
+        -h|--help) usage; exit ;;
+        *) fail "unknown option: $1" ;;
     esac
+    shift
 done
-if [ -n "$project" ] && [ -z "$dir" ]; then dir="$(pwd)"; fi
-if [ "$global" -eq 0 ] && [ -z "$project" ]; then global=1; fi
-[ -z "$agents" ] && agents="$all_agents"
+if $project; then
+    [ -d "$dir" ] || fail "invalid project: $dir"
+    dir=$(CDPATH= cd -- "$dir" && pwd)
+else
+    global=true
+fi
+if $detect && [ -n "$names" ]; then fail 'choose --detect or --agent'; fi
+[ -f "$src/SKILL.md" ] || fail "missing source: $src"
 
-# Skill directories per agent, from each harness's current discovery rules.
-# claude: ~/.claude/skills | .claude/skills
-# codex:  ~/.claude/skills + ~/.agents/skills | .agents/skills (repo root or parent)
-# opencode: $XDG_CONFIG_HOME/opencode/skills | .opencode/skills (compat also reads ~/.claude, ~/.agents)
-# gemini: ~/.gemini/skills | .gemini/skills
-# pi:     ~/.agents/skills | .agents/skills
-# agy:    reads .claude/skills, .agents/skills, .gemini/skills (workspace + home)
-agent_global_dirs() {
+# Validate every selector before touching the filesystem.
+selected=$(awk -F, -v names="$names" '
+    NR > 1 {
+        alias[$1]=$1
+        n=split($2,a,"[|]")
+        for (i=1;i<=n;i++) alias[a[i]]=$1
+    }
+    END {
+        n=split(names,a,",")
+        for (i=1;i<=n;i++) {
+            if (!(a[i] in alias)) exit 2
+            print alias[a[i]]
+        }
+    }' "$root/agents.csv") || fail "invalid agent list: $names (see --list-agents)"
+
+home_path() {
     case "$1" in
-        claude)   echo "$home/.claude/skills" ;;
-        codex)    echo "$home/.claude/skills $home/.agents/skills" ;;
-        opencode) echo "$config_home/opencode/skills" ;;
-        gemini)   echo "$home/.gemini/skills" ;;
-        pi)       echo "$home/.agents/skills" ;;
-        agy)      echo "$home/.claude/skills $home/.agents/skills $home/.gemini/skills" ;;
+        xdg/*) printf '%s/%s' "$config" "${1#xdg/}" ;;
+        *) printf '%s/%s' "$HOME" "$1" ;;
     esac
 }
-agent_project_dirs() {
-    case "$1" in
-        claude)   echo ".claude/skills" ;;
-        codex)    echo ".agents/skills" ;;
-        opencode) echo ".opencode/skills" ;;
-        gemini)   echo ".gemini/skills" ;;
-        pi)       echo ".agents/skills" ;;
-        agy)      echo ".claude/skills .agents/skills .gemini/skills" ;;
-    esac
+
+apply_skill() {
+    parent=$1/skills
+    target=$parent/blood-skill
+    case "$seen" in *"
+$target
+"*) return ;; esac
+    seen="$seen
+$target
+"
+    for path in "$1" "$parent" "$target"; do
+        [ ! -L "$path" ] || fail "refusing symlink: $path"
+    done
+    if [ -e "$target" ]; then
+        [ -d "$target" ] || fail "expected directory: $target"
+        [ ! "$src" -ef "$target" ] || fail 'destination is the source'
+        if [ -n "$(find "$target" -type l -print)" ]; then fail "links in $target"; fi
+        if diff -qr "$src" "$target" >/dev/null; then
+            if ! $remove; then echo "unchanged: $target"; return; fi
+        elif ! $force; then
+            fail "different contents: $target (inspect before --force)"
+        fi
+    elif $remove; then
+        echo "absent: $target"
+        return
+    fi
+    if $remove; then
+        grep -qx 'name: blood-skill' "$target/SKILL.md" || fail "unrecognized skill: $target"
+        echo "uninstall: $target"
+        if ! $dry; then rm -rf "$target"; fi
+        return
+    fi
+    echo "install: $target"
+    if $dry; then return; fi
+    mkdir -p "$parent"
+    # Stage on the destination filesystem. Preserve the backup if rollback fails.
+    (
+        tmp=$(mktemp -d "$parent/.blood-skill.XXXXXXXX")
+        trap 'if [ ! -d "$tmp/old" ]; then rm -rf "$tmp"; fi' EXIT
+        cp -R "$src" "$tmp/new"
+        diff -qr "$src" "$tmp/new"
+        if [ -d "$target" ]; then mv "$target" "$tmp/old"; fi
+        if ! mv "$tmp/new" "$target"; then
+            if [ -d "$tmp/old" ]; then mv "$tmp/old" "$target"; fi
+            exit 1
+        fi
+        rm -rf "$tmp/old"
+    )
 }
 
-installed_list=""
-install_to() {
-    dest="$1"
-    case " $installed_list " in *" $dest "*) return 0 ;; esac
-    installed_list="$installed_list $dest"
-    target="$dest/$name"
-    mkdir -p "$dest"
-    rm -rf "$target"
-    cp -R "$skill_src" "$target"
-    if [ ! -f "$target/SKILL.md" ]; then
-        echo "error: $target/SKILL.md missing after copy" >&2
-        exit 1
+matched=false
+while IFS=, read -r name aliases user repo cli marker; do
+    [ "$name" != name ] || continue
+    if $detect; then
+        [ -n "$cli" ] || continue
+        command -v "$cli" >/dev/null 2>&1 || [ -d "$(home_path "$marker")" ] || continue
+        echo "detected: $name"
+    elif [ -n "$selected" ]; then
+        printf '%s\n' "$selected" | grep -qx "$name" || continue
     fi
-    echo "installed: $target"
-}
-
-home="${HOME:-$(cd ~ && pwd)}"
-config_home="${XDG_CONFIG_HOME:-$home/.config}"
-
-if [ "$global" -eq 1 ]; then
-    echo "== global (user scope) =="
-    for agent in $agents; do
-        for dest in $(agent_global_dirs "$agent"); do install_to "$dest"; done
-    done
-fi
-
-if [ -n "$project" ]; then
-    if [ ! -d "$dir" ]; then
-        echo "error: project directory not found: $dir" >&2
-        exit 1
+    matched=true
+    if $global; then
+        if [ "$user" = .gemini/config ] && [ -L "$HOME/.gemini" ]; then
+            fail "refusing symlink: $HOME/.gemini"
+        fi
+        apply_skill "$(home_path "$user")"
     fi
-    echo "== project: $dir =="
-    for agent in $agents; do
-        for dest in $(agent_project_dirs "$agent"); do install_to "$dir/$dest"; done
-    done
-fi
-
-echo "done ($agents). restart your agent to pick up the '$name' skill."
+    if $project; then apply_skill "$dir/$repo"; fi
+done < "$root/agents.csv"
+$matched || fail 'no agents detected'
