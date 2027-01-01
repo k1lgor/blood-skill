@@ -1,6 +1,6 @@
 # Diagnostics and traps
 
-Snapshot: blood 0.0.25. Authority: `blood guide traps`, installed
+Snapshot: blood 0.0.30. Authority: `blood guide traps`, installed
 skill `references/{errors,traps}.md`. Blood diagnostics name the code,
 both locations, and usually the exact fix. Fix the **first** fault;
 cascades (especially `callee_facts`) usually clear with it.
@@ -101,3 +101,10 @@ clone on a hit. Know which `get` you are calling.
    frames, and the last 256 events; `--show-output` for prints.
 5. Version-check every claim: `blood --version`, and whether the docs
    you read match that release (not `dev`).
+
+## Silent constant binding
+
+Since 0.0.26, `Sample { EXPECTED }` in a pattern binds a local even
+when a constant or unit variant has that name. To compare against a
+constant, write `Sample { EXPECTED: EXPECTED }` in a match arm. Test a
+nonmatching input too. See [features](../examples/features.blood).

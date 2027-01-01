@@ -1,6 +1,6 @@
 # Blood language and ownership reference
 
-Snapshot: blood 0.0.25. Authority: `blood guide language`,
+Snapshot: blood 0.0.30. Authority: `blood guide language`,
 `blood guide ownership`, installed toolchain skill. Re-verify on upgrade.
 
 ## Files and namespaces
@@ -198,3 +198,15 @@ Rules that produce diagnostics:
   `std.sys.Clock.Fixed`).
 - Enable `{"lexicon": true}` in `blood-lint.json` to enforce outside
   `std/`/`pkg/`.
+
+## Visibility and linear boxes
+
+Bare `@sealed` limits who can implement a trait, supply a layer for an
+ordinary service, or construct, update with `..`, or destructure a struct.
+Outside its defining scope, use the public API. Write plain `impl`.
+Blood rejects `pub impl`, `priv impl` with an all-public head, and
+visibility modifiers on individual `impl` or `layer` operations.
+
+`Box.new` accepts linear values. Borrow with `view` or consume the box
+with `Box.into_inner(move boxed)` and discharge the inner value's
+obligation. See the Shared handle test in [features](../examples/features.blood).

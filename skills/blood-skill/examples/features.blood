@@ -101,3 +101,35 @@ test "pages always cover rows" (seed: u64, mut random: std.Tape) {
     let rows = random.pick(1000)
     assert page_count(rows, 25) * 25 >= rows
 }
+
+priv const EXPECTED: u64 = 7
+@derive(Copy)
+priv struct Sample { EXPECTED: u64 }
+
+priv fn matches_expected(sample: Sample) -> bool {
+    match sample {
+        Sample { EXPECTED: EXPECTED } => true,
+        _ => false,
+    }
+}
+
+test "explicit constant patterns reject other values" {
+    assert matches_expected(Sample { EXPECTED: 7 })
+    assert !matches_expected(Sample { EXPECTED: 8 })
+}
+
+test "unbox and release a linear handle" {
+    let boxed = Box.new(Shared.new(42u64))
+    assert !boxed.is_empty()
+    let handle = Box.into_inner(move boxed)
+    Shared.release(move handle)
+}
+
+test "capture logs without host IO" {
+    provide { std.Log.Sim } {
+        std.Log.info("ready")
+        assert std.sim.Log.len() == 1
+        assert std.sim.Log.drain().len() == 1
+        assert std.sim.Log.len() == 0
+    }
+}

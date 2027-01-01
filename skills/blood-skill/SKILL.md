@@ -11,7 +11,7 @@ no lifetime annotations, typed effects (`needs`/`fails`/`provide`),
 linear types, refinement types, built-in property tests and model
 checking, structured concurrency, and a batteries-included package set.
 
-**Snapshot:** written against **blood 0.0.25** (checked 2026-12-27),
+**Snapshot:** written against **blood 0.0.30** (checked 2027-01-01),
 merging the upstream toolchain skill, `blood guide` topics, and field
 lessons from real programs (a 1,679-line coding-agent port). Blood moves
 fast — several releases in its first week — so treat every versioned
@@ -47,6 +47,9 @@ ownership checker has known gaps, and **crypto/TLS are unaudited**
 (`std.crypto`, BLAKE3 in `std.hash`, `pkg/bls`, `pkg/jwt`, `pkg/kzg`,
 `pkg/merkle`, `pkg/secp256k1`, `pkg/tls`, `pkg/http/tls`).
 
+- TLS and crypto have no default backend. Check `tls.Tls` and
+  `crypto.Crypto` requirements before choosing providers. See the
+  [security reference](references/security-and-production.md).
 - Default scope: greenfield tools, experiments, prototypes, learning.
 - Production use, and any use of Blood crypto/TLS/auth for real secrets,
   needs explicit human approval recorded in the task. Prefer system
@@ -54,7 +57,8 @@ ownership checker has known gaps, and **crypto/TLS are unaudited**
 - Pin the toolchain (`toolchain: "X.Y.Z"` in the manifest) and record
   `blood --version` in every report, benchmark, and bug claim.
 - State the target platform. Supported: macOS 15+ arm64, Linux x86-64-v3
-  (glibc 2.27+, Clang 16+), Linux arm64. Windows 10/11 x86-64 is
+  (glibc 2.27+, Clang 16+), Linux arm64. Non-Windows arm64
+  requires upstream Clang 18+ or Apple Clang 17+. Windows 10/11 x86-64 is
   experimental in 0.x. Intel macOS is cross-compile only.
 - Performance claims need local measurement on the pinned version.
   Vendor numbers and other people's benchmarks do not transfer.

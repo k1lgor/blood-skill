@@ -21,13 +21,13 @@ ship real Blood code.
   `blood show --docs`, `blood guide`) instead of stale prose.
 - **A runnable, verified examples package** inside the skill, so the
   agent can pattern-match real, passing code.
-- **Version-pinned** against blood 0.0.25, with an upgrade path
+- **Version-pinned** against blood 0.0.30, with an upgrade path
   (`references/packages-cli-upgrading.md`) for when the toolchain
   moves.
 - **Installs as `blood-skill`** — never shadows the `blood` compiler
   binary in skill listings.
 
-Written against **blood 0.0.25** (2026-12-27), distilling the upstream
+Written against **blood 0.0.30** (2027-01-01), distilling the upstream
 toolchain skill + `blood guide` topics (Anomaly, MIT) and field
 lessons from real Blood programs. Blood is pre-alpha and moves fast:
 the installed toolchain's own `share/skill/` and `blood guide` always
@@ -113,7 +113,8 @@ the skill payload — exactly what agents receive — lives in
   cookbook, testing/verification, packages/CLI/upgrading,
   concurrency/UI/FFI/perf, diagnostics/traps, security/production.
 - `examples/` — a Blood package exercising types, views, failures,
-  collections, JSON, MemFs effects, and a property test.
+  collections, JSON, MemFs, simulated logs, constant patterns,
+  linear boxes, and a property test.
   `cd examples && blood test && blood check && blood lint && blood build`
 - `scripts/verify.sh` — checks the toolchain and runs the full gate
   on the examples.
@@ -129,8 +130,8 @@ repo scaffolding in your agent's skill directory.
 cd skills/blood-skill && scripts/verify.sh
 ```
 
-Requires `blood` on `PATH` (see SKILL.md install notes). Expected:
-version printed, 7/7 example tests pass, check ok, 0 lint findings,
+Requires `blood` on `PATH` (plus Clang for native tests). Expected:
+version printed, 10/10 example tests pass, check ok, 0 lint findings,
 example binary builds and runs.
 
 ## License
