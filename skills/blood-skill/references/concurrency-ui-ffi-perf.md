@@ -1,6 +1,6 @@
 # Concurrency, UI, FFI, performance
 
-Snapshot: blood 0.0.25. Authority: `blood guide concurrency|ui|ffi|perf`.
+Snapshot: blood 0.0.30. Authority: `blood guide concurrency|ui|ffi|perf`.
 These are the areas where guessing APIs hurts most — read the guide and
 the locked package README before writing code.
 
@@ -127,3 +127,10 @@ Measure first: same machine, one change, old/new interleaved.
   `clear()`; build output in `Bytes`; sort once; move, don't clone.
 - `BLOOD_CPU=native|generic|<clang name>`; default x86-64-v3 (AVX2)
   / apple-m1. State CPU assumptions in every benchmark report.
+
+## Native link migration
+
+Use `Ffi.links` for target-specific native linking. Preview
+`blood rewrite --pass ffi-links` on POSIX to migrate legacy OS keys.
+Review the selected targets and libraries before applying. Check
+`allow_ffi` on parents forwarding FFI outside the granted `via` chain.

@@ -1,6 +1,6 @@
 # Testing and verification
 
-Snapshot: blood 0.0.25. Authority: `blood guide testing`.
+Snapshot: blood 0.0.30. Authority: `blood guide testing`.
 
 ## The gates
 
@@ -103,3 +103,15 @@ test "all rows fit on the pages" (seed: u64, mut random: std.Tape) {
 4. Report counts and commands, not adjectives: "11/11 tests,
    check+lint clean, build OK, mock + fake-provider + real-server e2e".
 5. State what was not verified: platform, real API key, GUI, load.
+
+## Isolated verification
+
+Run check, test, and build in the intended package. Their store heads
+are package-specific. A successful check in a sibling package does
+not prepare this one for read-only access.
+
+Inside `provide { std.Log.Sim }`, use `std.sim.Log.events()` to inspect
+events or `std.sim.Log.drain()` to consume buffered records. See the
+[executable tests](../examples/features.blood). VM-only runs skip or
+refuse host effects such as the MemFs test. Run native tests before
+reporting a complete pass.

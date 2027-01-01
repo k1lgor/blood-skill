@@ -1,0 +1,52 @@
+name: Blood compatibility
+on:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        channel: [pinned, latest]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify examples
+        working-directory: skills/blood-skill
+        env:
+          CHANNEL: ${{ matrix.channel }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          pin=$(awk -F'"' '/^ +toolchain:/ {print $2}' examples/package.blood)
+          [[ "$pin" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          endpoint="tags/v$pin"
+          if [[ "$CHANNEL" == latest ]]; then
+            endpoint=latest
+            export BLOOD_TOOLCHAIN=local
+          fi
+          release=$(gh api "repos/anomalyco/blood/releases/$endpoint")
+          tag=$(jq -r .tag_name <<< "$release")
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          asset="blood-${tag#v}-linux-x86_64.tar.gz"
+          digest=$(jq -er --arg name "$asset" '.assets[] | select(.name == $name) | .digest' <<< "$release")
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          dir=$(mktemp -d)
+          curl -fsSL --retry 3 "https://github.com/anomalyco/blood/releases/download/$tag/$asset" -o "$dir/$asset"
+          echo "${digest#sha256:}  $dir/$asset" | sha256sum -c -
+          tar -xzf "$dir/$asset" -C "$dir"
+          chmod -R go-w "$dir"
+          unset GH_TOKEN
+          PATH="$dir:$PATH" sh scripts/verify.sh
+          if [[ "$tag" != "v$pin" ]]; then
+            echo "::warning::Review $tag release notes, UPGRADE.md and api-diff.txt against pin $pin."
+          fi

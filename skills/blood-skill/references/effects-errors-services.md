@@ -1,6 +1,6 @@
 # Effects, errors, and services
 
-Snapshot: blood 0.0.25. Authority: `blood guide effects`.
+Snapshot: blood 0.0.30. Authority: `blood guide effects`.
 
 ## Signatures
 
@@ -129,3 +129,10 @@ fn write_line(path: str, line: str) -> () needs { std.sys.Fs } fails { std.sys.I
 | `missing_provider` | layer needs an unprovided service: add to same `provide` or `needs` one level up |
 | `effect_kind_mismatch` | `needs` named a layer/value/fn instead of a service/bundle |
 | `invalid_error_type` | `fails` named a non-error type (e.g. `str`) |
+
+## Service defaults and logging
+
+Service operations can declare default argument values. Inspect the
+service declaration before omitting arguments. For logging, helpers
+that emit events need `std.Log`. Helpers that inspect captured events
+need `std.sim.Log`. The `std.Log.Sim` layer supplies both.

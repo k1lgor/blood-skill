@@ -1,6 +1,6 @@
 # Security and production posture
 
-Snapshot: blood 0.0.25. Blood is early pre-alpha. This reference is the
+Snapshot: blood 0.0.30. Blood is early pre-alpha. This reference is the
 gate that keeps experiments from quietly becoming production systems.
 
 ## The hard lines
@@ -82,3 +82,17 @@ gate that keeps experiments from quietly becoming production systems.
 - [ ] Timeouts, size caps, bounded concurrency on external input
 - [ ] Secrets handling reviewed (argv, logs, file modes, wiping)
 - [ ] Upgrade plan: who bumps the pin, how rewrites are reviewed
+
+## Choosing providers for experiments
+
+There is no default crypto or TLS backend. Check signatures for
+`crypto.Crypto` and `tls.Tls`, including downstream stream operations.
+Use `tls.Disabled` when TLS is deliberately unavailable. Keep pure
+Blood `*.Unaudited` implementations confined to tests.
+
+The old OpenSSL packages were replaced by `crypto.awslc` and
+`tls.awslc`. Review native downloads, grant `allow_ffi: true` only
+where required, and supply the relevant providers at the boundary.
+For both, the upstream provider list is
+`provide { crypto.awslc.Sys, crypto.awslc.Live, tls.awslc.Sys, tls.awslc.Live }`.
+An audit of AWS-LC does not cover Blood's bindings.

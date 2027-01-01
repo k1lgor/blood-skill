@@ -1,6 +1,6 @@
 # Stdlib cookbook
 
-Snapshot: blood 0.0.25. Exact signatures: `blood guide std`,
+Snapshot: blood 0.0.30. Exact signatures: `blood guide std`,
 `blood map --sig 'std.*'`, `blood show --docs SYM`. Params borrow
 unless `mut`/`move`. Recipes below are field-verified patterns.
 
@@ -204,7 +204,8 @@ let out = std.sys.Process.run_status(cmd) ??
 
 ## HTTP and APIs (the TLS rule)
 
-Blood's `pkg/http` exists, but `pkg/http/tls` / `pkg/tls` are
+Inspect HTTP signatures for `tls.Tls` and choose an explicit backend
+as described in [security](security-and-production.md). Blood's `pkg/http` exists, but `pkg/http/tls` / `pkg/tls` are
 **unaudited — not for production**. For real HTTPS APIs, shell out to
 system `curl` until upstream changes that:
 
