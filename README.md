@@ -55,7 +55,7 @@ agent table.
 <details open>
 <summary><b>Alternative methods</b></summary>
 
-**Bundled installers** support 20 agents without Node.js. Run from
+**Bundled installers** support 21 agents without Node.js. Run from
 the repository root with `agents.csv` alongside the scripts. With no
 arguments they install globally for every listed agent. Start with a
 preview to see the destinations.
@@ -105,14 +105,36 @@ install, copy `skills/blood-skill/` into the appropriate directory.
 
 | Installer names | User directory | Project directory |
 |---|---|---|
-| `universal`, `codex`, `pi`, `cursor`, `copilot`, `windsurf`, `cline`, `kilo`, `amp`, `zed`, `kiro`, `droid`, `goose`, `roo`, `grok` | `~/.agents/skills` | `.agents/skills` |
+| `universal`, `codex`, `pi`, `cursor`, `copilot`, `windsurf`, `cline`, `kilo`, `amp`, `zed`, `kiro`, `droid`, `goose`, `roo`, `grok`, `muse` | `~/.agents/skills` | `.agents/skills` |
 | `claude` | `~/.claude/skills` | `.claude/skills` |
 | `opencode` | `$XDG_CONFIG_HOME/opencode/skills` (defaults to `~/.config/opencode/skills`) | `.opencode/skills` |
 | `gemini` | `~/.gemini/skills` | `.gemini/skills` |
 | `agy` (Antigravity) | `~/.gemini/config/skills` | `.agents/skills` |
 | `continue` | `~/.continue/skills` | `.continue/skills` |
 | `trae` | `~/.trae/skills` | `.trae/skills` |
-| Muse (manual only) | `~/workspace/custom-skills` | — |
+
+**Meta Muse Code**
+
+Choose one installation method. With the native Muse Code CLI, run
+these commands from this checkout for a user-wide install.
+
+```sh
+muse skills validate ./skills/blood-skill
+muse skills install ./skills/blood-skill --scope user
+muse skills inspect blood-skill
+```
+
+With the bundled installers, install for your account with `sh install.sh -a muse`
+or `.\install.ps1 -Agent muse`. The alias `muse-code` works too.
+For a single repository, use `sh install.sh --project /path/to/repo -a muse`
+or `.\install.ps1 -Project C:\repo -Agent muse`. Run `muse skills list`
+in the target repository and look for `blood-skill`.
+
+[Muse Code](https://dev.meta.ai/docs/muse-code/extending) reads the
+shared directories above and also supports `$XDG_CONFIG_HOME/muse/skills`
+for personal skills. If you already installed with `universal`, the shared
+copy is enough. The separate [Muse VM setup](https://github.com/vercel-labs/skills/issues/2693)
+reports `~/workspace/custom-skills/blood-skill/` for manual copies.
 
 The installers write each shared destination once. Existing copies in
 older discovery paths are left alone. Check the [Skills registry](https://github.com/vercel-labs/skills/blob/main/src/agents/definitions.ts)

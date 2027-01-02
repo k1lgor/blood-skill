@@ -37,9 +37,14 @@ with tempfile.TemporaryDirectory() as tmp:
     run("--both", "--dry-run")
     assert not target.exists() and not user.exists()
     (home / ".cursor").mkdir()
-    assert "detected: cursor" in run("--detect", "--dry-run")
+    (config / "muse").mkdir(parents=True)
+    detected = run("--detect", "--dry-run")
+    assert "detected: cursor" in detected and "detected: muse" in detected
+    run("-a", "muse-code", "--both")
+    assert (user / "SKILL.md").is_file() and (target / "SKILL.md").is_file()
+    run("-a", "muse", "--both", "--uninstall")
     args = ["--project", "."] if ps else ["--project"]
-    out = run(*args, "-a", "github-copilot,cursor,universal")
+    out = run(*args, "-a", "github-copilot,cursor,muse,universal")
     assert out.count("install:") == 1
     assert (target / "SKILL.md").is_file() and not user.exists()
     assert "unchanged:" in run(*args, "-a", "pi")
