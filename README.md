@@ -1,3 +1,5 @@
+![blood-skill — a crimson drop enclosing code brackets](assets/blood-skill.webp)
+
 # blood-skill — teach your AI agent Blood
 
 **Stop your coding agent from hallucinating Blood.** One line installs
